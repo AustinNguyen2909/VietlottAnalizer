@@ -1,15 +1,12 @@
 const { previousNumberAnalizer } = require("./previousNumberAnalizer");
-const { getNumberKeyList } = require("./numberKeyList");
 const { piDecimalDigit } = require("./piDigit");
 const {
   fetchHighestVietlottNumb,
   fetchVietlottResultsInRange,
-  fetchAllVietlottResult45,
-  fetchAllVietlottResult55,
+  hasDrawnCombination,
 } = require("../storage/storage");
 
 const mySpecialNumber = [5, 7, 9, 15, 19, 30];
-const mySpecialNumberString = mySpecialNumber.join(',');
 
 const MAX_NUMBER = { '45': 45, '55': 55 };
 
@@ -49,10 +46,6 @@ const generateNumberByPi = async (type, range = 400, maxAttempts = 200) => {
   const oldNumbers = rangeMap[oldDrawNumb];
   if (!oldNumbers?.length) return null;
 
-  const fetchAll = is55 ? fetchAllVietlottResult55 : fetchAllVietlottResult45;
-  const vietlottData = await fetchAll();
-  const numberKeyList = getNumberKeyList(vietlottData);
-
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const perturbed = oldNumbers.map(n => {
       const delta = randomIntInclusive(piDigit || 1);
@@ -64,14 +57,13 @@ const generateNumberByPi = async (type, range = 400, maxAttempts = 200) => {
     });
     const unique = [...new Set(perturbed)].sort((a, b) => a - b);
     if (unique.length !== 6) continue;
-    const key = unique.join(',');
-    if (numberKeyList.includes(key)) continue;
+    if (await hasDrawnCombination(type, unique)) continue;
     console.log(`generated after ${attempt + 1} attempt(s)`);
-    console.log(`Has my number - ${mySpecialNumber.toString()} been called?`, numberKeyList.includes(mySpecialNumberString));
+    console.log(`Has my number - ${mySpecialNumber.toString()} been called?`, await hasDrawnCombination(type, mySpecialNumber));
     return unique;
   }
   console.log(`no unseen combination found after ${maxAttempts} attempts`);
-  console.log(`Has my number - ${mySpecialNumber.toString()} been called?`, numberKeyList.includes(mySpecialNumberString));
+  console.log(`Has my number - ${mySpecialNumber.toString()} been called?`, await hasDrawnCombination(type, mySpecialNumber));
   return null;
 };
 
