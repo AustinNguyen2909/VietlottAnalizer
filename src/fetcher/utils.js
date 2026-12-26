@@ -1,117 +1,28 @@
 const cheerio = require("cheerio");
 
-function extractLotteryNumbers45(apiResponse) {
-    // Extract the HTML content
-    const htmlString = apiResponse.value.RetExtraParam1;
-    
-    if (!htmlString) {
-        console.error("No HTML content found.");
-        return [];
-    }
-
-    // Load HTML into Cheerio
-    const $ = cheerio.load(htmlString);
-
-    // Extract lottery numbers from <span class="bong_tron">
-    const lotteryNumbers = $(".day_so_ket_qua_v2 .bong_tron").map((_, el) => $(el).text().trim()).get();
-
-    // Extract draw date from <h5> inside <div class="chitietketqua_title">
-    const dateText = $(".chitietketqua_title h5").text();
-    let drawDate = null;
-
-    const dateMatch = dateText.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-    if (dateMatch) {
-        drawDate = `${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}`;
-    }
-
-    return {
-        numbers: lotteryNumbers,
-        drawDate: drawDate,
-    };
-};
-
-function extractLotteryNumbers55(apiResponse) {
-    // Extract the HTML content
-    const htmlString = apiResponse.value.RetExtraParam1;
-    
-    if (!htmlString) {
-        console.error("No HTML content found.");
-        return [];
-    }
-
-    // Load HTML into Cheerio
-    const $ = cheerio.load(htmlString);
-
-    const allBalls = $('.day_so_ket_qua_v2 .bong_tron');
+// Returns null when the draw has no result yet; throws when the markup is not recognised.
+function extractLotteryNumbers(html, count, hasBonus) {
+    const $ = cheerio.load(html);
+    if ($(".lt-draw-updating").length) return null;
 
     const numbers = [];
-    let bonus = null;
-  
-    allBalls.each((i, el) => {
-      const num = $(el).text().trim();
-      if ($(el).hasClass('active')) {
-        bonus = parseInt(num, 10);
-      } else {
-        numbers.push(parseInt(num, 10));
-      }
+    const bonuses = [];
+    // Mega/Power use mg-ball, Lotto 5/35 uses ltd__ball; "--sp" marks the bonus ball.
+    $(".mg-ball, .ltd__ball").each((_, el) => {
+        const isBonus = $(el).is(".mg-ball--sp, .ltd__ball--sp");
+        (isBonus ? bonuses : numbers).push(parseInt($(el).text(), 10));
     });
+    const date = $.text().match(/(\d{2})\/(\d{2})\/(\d{4})/);
 
-    // Extract draw date from <h5> inside <div class="chitietketqua_title">
-    const dateText = $(".chitietketqua_title h5").text();
-    let drawDate = null;
-
-    const dateMatch = dateText.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-    if (dateMatch) {
-        drawDate = `${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}`;
+    if (!date || numbers.length !== count || bonuses.length !== (hasBonus ? 1 : 0) || [...numbers, ...bonuses].some(Number.isNaN)) {
+        throw new Error("Unexpected Vietlott markup: the site may have changed");
     }
 
     return {
         numbers,
-        bonus,
-        drawDate: drawDate,
+        bonus: bonuses[0] ?? null,
+        drawDate: `${date[3]}/${date[2]}/${date[1]}`,
     };
-};
+}
 
-function extractLotteryNumbers35(apiResponse) {
-    // Extract the HTML content
-    const htmlString = apiResponse.value.RetExtraParam1;
-    
-    if (!htmlString) {
-        console.error("No HTML content found.");
-        return [];
-    }
-
-    // Load HTML into Cheerio
-    const $ = cheerio.load(htmlString);
-
-    const allBalls = $('.day_so_ket_qua_v2 .bong_tron');
-
-    const numbers = [];
-    let bonus = null;
-  
-    allBalls.each((i, el) => {
-      const num = $(el).text().trim();
-      if ($(el).hasClass('active')) {
-        bonus = parseInt(num, 10);
-      } else {
-        numbers.push(parseInt(num, 10));
-      }
-    });
-
-    // Extract draw date from <h5> inside <div class="chitietketqua_title">
-    const dateText = $(".chitietketqua_title h5").text();
-    let drawDate = null;
-
-    const dateMatch = dateText.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-    if (dateMatch) {
-        drawDate = `${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}`;
-    }
-
-    return {
-        numbers,
-        bonus,
-        drawDate: drawDate,
-    };
-};
-
-module.exports = { extractLotteryNumbers45, extractLotteryNumbers55, extractLotteryNumbers35 };
+module.exports = { extractLotteryNumbers };

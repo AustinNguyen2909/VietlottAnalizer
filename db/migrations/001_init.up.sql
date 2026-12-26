@@ -37,3 +37,7 @@ CREATE TABLE vietlott_results_35 (
     draw_numb INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS vietlott_results_45_draw_numb_key ON vietlott_results_45 (draw_numb);
+CREATE UNIQUE INDEX IF NOT EXISTS vietlott_results_55_draw_numb_key ON vietlott_results_55 (draw_numb);
+CREATE UNIQUE INDEX IF NOT EXISTS vietlott_results_35_draw_numb_key ON vietlott_results_35 (draw_numb);

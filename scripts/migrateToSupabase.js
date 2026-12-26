@@ -84,8 +84,9 @@ const copyTable = async (source, target, { name, columns }, batchSize, dryRun) =
       return `(${group.join(", ")})`;
     });
     // id is carried over so local and Supabase rows stay comparable; re-running
-    // the migration is therefore a no-op instead of a duplicate.
-    const query = `INSERT INTO ${name} (${columns.join(", ")}) VALUES ${placeholders.join(", ")} ON CONFLICT (id) DO NOTHING`;
+    // the migration is therefore a no-op instead of a duplicate. Draws already
+    // stored under another id are skipped too (unique index on draw_numb).
+    const query = `INSERT INTO ${name} (${columns.join(", ")}) VALUES ${placeholders.join(", ")} ON CONFLICT DO NOTHING`;
     const res = await target.query(query, values);
     inserted += res.rowCount;
     console.log(`  ${name}: ${Math.min(offset + batch.length, rows.length)}/${rows.length} processed (${inserted} inserted)`);
